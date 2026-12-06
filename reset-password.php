@@ -1,0 +1,7 @@
+<?php require 'includes/functions.php';$t=(string)($_GET['token']??$_POST['token']??'');
+$s=$pdo->prepare("SELECT * FROM password_resets WHERE token_hash=? AND used=0 AND expires_at>NOW()");$s->execute([hash('sha256',$t)]);$r=$s->fetch();$err='';$done=false;
+if($r&&$_SERVER['REQUEST_METHOD']==='POST'&&csrf_ok()){$p=$_POST['password']??'';if(strlen($p)<8)$err='Password must be at least 8 characters.';else{$pdo->prepare("UPDATE users SET password=? WHERE id=?")->execute([password_hash($p,PASSWORD_DEFAULT),$r['user_id']]);$pdo->prepare("UPDATE password_resets SET used=1 WHERE user_id=?")->execute([$r['user_id']]);$done=true;}}
+$title='Reset password';require 'includes/header.php';?><section class="doc narrow box"><h1>Reset password</h1>
+<?php if($done):?><div class="okb">Password updated. You can sign in now.</div><a class="btn wide" href="login.php">Sign in</a>
+<?php elseif(!$r):?><div class="alert">This reset link is invalid or has expired.</div><a class="btn wide" href="forgot-password.php">Request a new link</a>
+<?php else:?><?php if($err)echo '<div class="alert">'.e($err).'</div>';?><form class="af" method="post"><?=csrf_field()?><input type="hidden" name="token" value="<?=e($t)?>"><label>New password<input type="password" name="password" minlength="8" required></label><button class="btn wide">Save password</button></form><?php endif;?></section><?php require 'includes/footer.php';
